@@ -90,6 +90,8 @@ Your account can be configured so that when certain events occur on your account
 | JUDICIAL BLOCK ACCOUNT BALANCE                    | When a court order blocks a specific amount from the user's account balance.                                               |
 | JUDICIAL UNBLOCK ACCOUNT                          | When a court order unblocks the user's account.                                                                            |
 | JUDICIAL UNBLOCK ACCOUNT BALANCE                  | When a court order releases a previously blocked balance amount.                                                           |
+| USER LIMIT REQUEST APPROVED                       | When compliance approves a limit increase request.                                                                         |
+| USER LIMIT REQUEST REJECTED                       | When compliance rejects a limit increase request.                                                                          |
 
 <br /><br />
 
@@ -3226,6 +3228,61 @@ Triggered when a court order releases a previously blocked balance amount.
 ```
 
 > `block_account_balance_id` references the original `JUDICIAL_BLOCK_ACCOUNT_BALANCE` event that is being released.
+
+  </TabItem>
+</Tabs>
+
+## User Limit Request Webhooks
+
+Triggered when compliance decides a limit increase request created with `POST /v1/compliance/user-limit-requests`. The webhook is sent at the moment of the decision. An approved value starts to apply at `estimated_release_at`, which is at least 24 hours after the request was created.
+
+> Possible `analysis_result` values: `APPROVED`, `REJECTED`.<br />
+> Possible `limit_type_tag` values: `PIXSEND` (Pix to third parties), `PIXSENDSELF` (Pix to own accounts), `TED` (TED to third parties), `TEDTRANSFERSELF` (TED to own accounts), `P2PBT` (transfer between Zro accounts).<br />
+> Possible `period_type` values: `DAILY`, `NIGHTLY`, `MONTHLY`, `YEARLY`.<br />
+> `requested_value` and `approved_value` are in cents. `approved_value` can be lower than `requested_value`.<br />
+> `user_id` is the end customer the request was made for. `reason` is the compliance justification for the decision.
+
+### Payloads (Version 1)
+
+<Tabs>
+  <TabItem value="Approved">
+
+Triggered when compliance approves the request. `approved_value` and `estimated_release_at` are only sent in this event.
+
+```json
+{
+  "id": "4b8c2f1e-7a3d-4e9b-8c5a-2d6f1e3b7a90",
+  "user_id": "9d77c248-c5b5-4f6d-9d12-d1463dc49bd9",
+  "type": "USER_LIMIT_REQUEST_APPROVED",
+  "limit_type_tag": "PIXSEND",
+  "period_type": "DAILY",
+  "requested_value": 2000000,
+  "analysis_result": "APPROVED",
+  "analyzed_at": "2024-05-02T14:30:00.000Z",
+  "approved_value": 1500000,
+  "estimated_release_at": "2024-05-02T17:00:00.000Z",
+  "reason": "Income compatible with the requested limit."
+}
+```
+
+  </TabItem>
+  <TabItem value="Rejected">
+
+Triggered when compliance rejects the request. The limit in force does not change.
+
+```json
+{
+  "id": "4b8c2f1e-7a3d-4e9b-8c5a-2d6f1e3b7a90",
+  "user_id": "9d77c248-c5b5-4f6d-9d12-d1463dc49bd9",
+  "type": "USER_LIMIT_REQUEST_REJECTED",
+  "limit_type_tag": "PIXSEND",
+  "period_type": "DAILY",
+  "requested_value": 2000000,
+  "analysis_result": "REJECTED",
+  "analyzed_at": "2024-05-02T14:30:00.000Z",
+  "reason": "Income document does not support the requested limit."
+}
+```
 
   </TabItem>
 </Tabs>
