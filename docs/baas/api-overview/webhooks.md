@@ -35,6 +35,8 @@ Your account can be configured so that when certain events occur on your account
 | PIX REFUND CLOSED                                 | When a Pix refund request is closed and the funds are returned.                                                            |
 | PIX REFUND CANCELED                               | When a Pix refund request is canceled.                                                                                     |
 | PIX REFUND FAILED                                 | When a Pix refund request fails.                                                                                           |
+| PIX MED BALANCE BLOCKED                           | When balance is blocked because of a Pix MED (infraction notification or refund request).                                  |
+| PIX MED BALANCE UNBLOCKED                         | When balance blocked because of a Pix MED is released.                                                                     |
 | PIX FUND RECOVERY REQUEST CREATED                 | When a Pix fund recovery request is created.                                                                               |
 | PIX FUND RECOVERY REQUEST ANALYSED                | When a Pix fund recovery request has been analysed.                                                                        |
 | PIX FUND RECOVERY REQUEST COMPLETED APPROVED      | When a Pix fund recovery request is completed and approved.                                                                |
@@ -1559,6 +1561,62 @@ Triggered when a refund request fails due to a processing error.
   "wallet_id": "f08e96c8-b659-40bf-a1bd-5225ef4e5632",
   "event_timestamp": "2024-04-18T10:00:00.000Z",
   "event_id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a_FAILED_1713434400000"
+}
+```
+
+  </TabItem>
+</Tabs>
+
+## Pix MED Balance Block Webhooks
+
+Triggered when balance is blocked or released because of a Pix MED (Special Return Mechanism). A block happens when an infraction notification or a refund request arrives and the user has available balance. When the balance does not cover the contested amount, a new block is created for each Pix received afterwards until the amount is covered, and each block sends its own webhook. A block with no balance (amount zero) sends no webhook.
+
+Each block is released at most once and sends its own `PIX_MED_BALANCE_UNBLOCKED` webhook, with the released amount. When a refund is paid with less than the blocked amount, the remainder is released in a single webhook that references the last block.
+
+> All amounts are integers in cents. Optional fields are omitted when they do not apply.<br />
+> `pix_infraction_id` is present when the block comes from an infraction notification; `pix_refund_id` when it comes from (or was linked to) a refund request. Both may be present.<br />
+> `is_final_block` is `true` when the blocked amounts already cover the contested amount.<br />
+> Possible `infraction_type` values: `FRAUD`, `REFUND_REQUEST`, `CANCEL_DEVOLUTION`.<br />
+> Possible `reason` values: `INFRACTION_CLOSED` (infraction closed without refund), `REFUND_CLOSED` (refund request closed without refund), `REFUND_REVERTED` (refund payment reverted), `REFUND_PARTIALLY_PAID` (remainder released after a refund paid with less than the blocked amount).
+
+### Payloads (Version 1)
+
+<Tabs>
+  <TabItem value="Blocked">
+
+```json
+{
+  "id": "6f1c2a9e-0b7d-4c3e-9a51-2d8f4b6e7c10",
+  "pix_infraction_id": "a2b4c6d8-e0f2-4a6b-8c0d-1e3f5a7b9c2d",
+  "user_id": "1c3e5a7b-9d2f-4b6a-8c0e-2d4f6a8b0c1e",
+  "wallet_id": "f08e96c8-b659-40bf-a1bd-5225ef4e5632",
+  "amount": 10000,
+  "transaction_amount": 50000,
+  "transaction_end_to_end_id": "E26264220202404171333Hq7F9SWyvUE",
+  "infraction_type": "REFUND_REQUEST",
+  "is_final_block": false,
+  "event_timestamp": "2024-04-17T17:30:00.020Z",
+  "event_id": "6f1c2a9e-0b7d-4c3e-9a51-2d8f4b6e7c10_BLOCKED"
+}
+```
+
+  </TabItem>
+  <TabItem value="Unblocked">
+
+```json
+{
+  "id": "6f1c2a9e-0b7d-4c3e-9a51-2d8f4b6e7c10",
+  "pix_infraction_id": "a2b4c6d8-e0f2-4a6b-8c0d-1e3f5a7b9c2d",
+  "pix_refund_id": "c9d1e3f5-a7b9-4c1d-8e2f-4a6b8c0d2e4f",
+  "user_id": "1c3e5a7b-9d2f-4b6a-8c0e-2d4f6a8b0c1e",
+  "wallet_id": "f08e96c8-b659-40bf-a1bd-5225ef4e5632",
+  "amount": 10000,
+  "transaction_amount": 50000,
+  "transaction_end_to_end_id": "E26264220202404171333Hq7F9SWyvUE",
+  "infraction_type": "REFUND_REQUEST",
+  "reason": "INFRACTION_CLOSED",
+  "event_timestamp": "2024-04-24T09:30:00.020Z",
+  "event_id": "6f1c2a9e-0b7d-4c3e-9a51-2d8f4b6e7c10_UNBLOCKED_INFRACTION_CLOSED"
 }
 ```
 
