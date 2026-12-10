@@ -1576,7 +1576,7 @@ Each block is released at most once and sends its own `PIX_MED_BALANCE_UNBLOCKED
 > All amounts are integers in cents. Optional fields are omitted when they do not apply.<br />
 > `pix_infraction_id` is present when the block comes from an infraction notification; `pix_refund_id` when it comes from (or was linked to) a refund request. Both may be present.<br />
 > `is_final_block` is `true` when the blocked amounts already cover the contested amount.<br />
-> Possible `infraction_type` values: `FRAUD`, `REFUND_REQUEST`, `CANCEL_DEVOLUTION`.<br />
+> Possible `infraction_type` values: `FRAUD`, `REFUND_REQUEST`, `CANCEL_DEVOLUTION`. On `PIX_MED_BALANCE_UNBLOCKED` it is only sent when the release comes from the infraction being closed; use `id` to match the release with its block.<br />
 > Possible `reason` values: `INFRACTION_CLOSED` (infraction closed without refund), `REFUND_CLOSED` (refund request closed without refund), `REFUND_REVERTED` (refund payment reverted), `REFUND_PARTIALLY_PAID` (remainder released after a refund paid with less than the blocked amount).
 
 ### Payloads (Version 1)
