@@ -48,6 +48,8 @@ jobs:
         run: yarn install --immutable
       - name: Build website
         run: yarn build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
 
       - name: Upload Build Artifact
         uses: actions/upload-pages-artifact@v3
