@@ -39,7 +39,7 @@ Execute steps 1-2 first. If the status requires documents, execute steps 3-4 and
 
 ## Step 1: Create Company Registration
 
-`POST /users/company-registrations`
+`POST /v1/users/company-registrations`
 
 Create the company registration using a finished legal person onboarding.
 
@@ -65,7 +65,7 @@ Create the company registration using a finished legal person onboarding.
 
 ## Step 2: Check Status
 
-`GET /users/company-registrations/{id}`
+`GET /v1/users/company-registrations/{id}`
 
 Use this endpoint as the source of truth for the current company registration state.
 
@@ -88,7 +88,7 @@ Use polling as fallback or when webhook delivery is not configured.
 
 ## Step 3: Get Pending Documents
 
-`GET /users/company-registrations/{id}/pending-documents`
+`GET /v1/users/company-registrations/{id}/pending-documents`
 
 Call this endpoint when the company registration status is `WAITING_DOCUMENTS` or `WAITING_CORRECTIONS`.
 
@@ -109,7 +109,7 @@ This endpoint is the authoritative checklist for what is still missing.
 
 ## Step 4: Upload Documents
 
-`POST /users/company-registrations/{company_registration_id}/company-documents`
+`POST /v1/users/company-registrations/{company_registration_id}/company-documents`
 
 Upload documents with `multipart/form-data`.
 
@@ -134,8 +134,8 @@ After uploads, go back to Step 2 and recheck the company registration status.
 
 1. Complete [Legal Person Onboarding](./legal-person-onboarding).
 2. Create the company registration and save the returned `id`.
-3. Poll `GET /users/company-registrations/{id}` or listen for webhooks.
-4. If status is `WAITING_DOCUMENTS` or `WAITING_CORRECTIONS`, call `GET /users/company-registrations/{id}/pending-documents`.
+3. Poll `GET /v1/users/company-registrations/{id}` or listen for webhooks.
+4. If status is `WAITING_DOCUMENTS` or `WAITING_CORRECTIONS`, call `GET /v1/users/company-registrations/{id}/pending-documents`.
 5. Upload every missing company or representative document.
 6. Repeat from step 3 until `ACTIVE`, `DECLINED`, or `CANCELED`.
 
@@ -143,8 +143,8 @@ After uploads, go back to Step 2 and recheck the company registration status.
 
 ## Optional Read Endpoints
 
-- `GET /users/company-registrations/{id}` → get one company registration
-- `GET /users/company-registrations` → list company registrations and filter by `status` or `cnpj`
+- `GET /v1/users/company-registrations/{id}` → get one company registration
+- `GET /v1/users/company-registrations` → list company registrations and filter by `status` or `cnpj`
 
 See [Webhooks](/baas/api-overview/webhooks) for company registration webhook payload examples.
 
@@ -159,7 +159,7 @@ See [Webhooks](/baas/api-overview/webhooks) for company registration webhook pay
 **403:**
 - Authenticated user does not own the company registration
 
-**Not found on `GET /users/company-registrations/{id}`:**
+**Not found on `GET /v1/users/company-registrations/{id}`:**
 - Returns `200` with a `null` body (no `404` is returned by these endpoints)
 
 **DECLINED or CANCELED:**
