@@ -1579,6 +1579,23 @@ Each block is released at most once and sends its own `PIX_INFRACTION_REFUND_UNB
 > Possible `infraction_type` values: `FRAUD`, `REFUND_REQUEST`, `CANCEL_DEVOLUTION`. On `PIX_INFRACTION_REFUND_UNBLOCKED` it is only sent when the release comes from the infraction being closed; use `id` to match the release with its block.<br />
 > Possible `reason` values: `INFRACTION_CLOSED` (infraction closed without refund), `REFUND_CLOSED` (refund request closed without refund), `REFUND_REVERTED` (refund payment reverted), `REFUND_PARTIALLY_PAID` (remainder released after a refund paid with less than the blocked amount).
 
+### When each webhook is sent
+
+**PIX_INFRACTION_REFUND_BLOCKED**
+
+- A Pix you received is reported in an infraction notification (for example, a suspected fraud) and you have available balance: the contested amount is blocked, up to the balance you have.
+- A refund request (MED) arrives for a Pix you received and you have available balance.
+- Your balance was not enough to cover the contested amount: each Pix you receive afterwards blocks part of it, until the contested amount is covered. Each of these blocks sends its own webhook.
+
+**PIX_INFRACTION_REFUND_UNBLOCKED**
+
+| Reason | When it is sent |
+| --- | --- |
+| `INFRACTION_CLOSED` | The infraction was analysed and closed without a refund. The blocked amount is released. |
+| `REFUND_CLOSED` | The refund request was closed without any money being returned, for example after it was disputed. The blocked amount is released. |
+| `REFUND_REVERTED` | The refund was approved, but its payment did not go through. The blocked amount is released. |
+| `REFUND_PARTIALLY_PAID` | The refund was paid with less than the blocked amount. Only the difference is released. For example: 500.00 requested, 300.00 blocked and 200.00 paid back; this webhook releases the remaining 100.00. |
+
 ### Payloads (Version 1)
 
 <Tabs>
