@@ -36,7 +36,7 @@ Your account can be configured so that when certain events occur on your account
 | PIX REFUND CANCELED                               | When a Pix refund request is canceled.                                                                                     |
 | PIX REFUND FAILED                                 | When a Pix refund request fails.                                                                                           |
 | PIX INFRACTION REFUND BLOCKED                     | When balance is blocked because of a Pix infraction notification or a Pix MED refund request.                              |
-| PIX INFRACTION REFUND UNBLOCKED                   | When balance blocked because of a Pix infraction notification or a Pix MED refund request is released.                     |
+| PIX INFRACTION REFUND UNBLOCKED                   | When balance blocked because of a Pix MED is released because the infraction ended without a refund.                       |
 | PIX FUND RECOVERY REQUEST CREATED                 | When a Pix fund recovery request is created.                                                                               |
 | PIX FUND RECOVERY REQUEST ANALYSED                | When a Pix fund recovery request has been analysed.                                                                        |
 | PIX FUND RECOVERY REQUEST COMPLETED APPROVED      | When a Pix fund recovery request is completed and approved.                                                                |
@@ -1571,13 +1571,13 @@ Triggered when a refund request fails due to a processing error.
 
 Triggered when balance is blocked or released because of a Pix infraction notification or a Pix MED (Special Return Mechanism) refund request. The same webhook types cover both cases: use `pix_infraction_id` and `pix_refund_id` to tell them apart. A block happens when an infraction notification or a refund request arrives and the user has available balance. When the balance does not cover the contested amount, a new block is created for each Pix received afterwards until the amount is covered, and each block sends its own webhook. A block with no balance (amount zero) sends no webhook.
 
-Each block is released at most once and sends its own `PIX_INFRACTION_REFUND_UNBLOCKED` webhook, with the released amount. When a refund is paid with less than the blocked amount, the remainder is released in a single webhook that references the last block.
+`PIX_INFRACTION_REFUND_UNBLOCKED` is sent when the infraction ends without a refund: each block is released at most once and sends its own webhook, with the released amount. When a refund is paid, no `PIX_INFRACTION_REFUND_UNBLOCKED` is sent, even if only part of the blocked amount was paid; follow the refund through the `PIX_REFUND_*` webhooks.
 
 > All amounts are integers in cents. Optional fields are omitted when they do not apply.<br />
 > `pix_infraction_id` is present when the block comes from an infraction notification; `pix_refund_id` when it comes from (or was linked to) a refund request. Both may be present.<br />
 > `is_final_block` is `true` when the blocked amounts already cover the contested amount.<br />
 > Possible `infraction_type` values: `FRAUD`, `REFUND_REQUEST`, `CANCEL_DEVOLUTION`. On `PIX_INFRACTION_REFUND_UNBLOCKED` it is only sent when the release comes from the infraction being closed; use `id` to match the release with its block.<br />
-> Possible `reason` values: `INFRACTION_CLOSED` (infraction closed without refund), `REFUND_CLOSED` (refund request closed without refund), `REFUND_REVERTED` (refund payment reverted), `REFUND_PARTIALLY_PAID` (remainder released after a refund paid with less than the blocked amount).
+> Possible `reason` values: `INFRACTION_CLOSED` (infraction closed without refund), `REFUND_CLOSED` (refund request closed without refund), `REFUND_REVERTED` (refund payment reverted).
 
 ### Payloads (Version 1)
 
