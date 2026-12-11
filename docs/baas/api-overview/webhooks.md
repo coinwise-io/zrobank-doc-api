@@ -1567,6 +1567,89 @@ Triggered when a refund request fails due to a processing error.
   </TabItem>
 </Tabs>
 
+### Payloads (Version 2)
+
+Same payload as version 1, plus `blocked_amount`: the amount effectively blocked in the user's account for this refund request, in cents. It is set when the refund request is analyzed and repeated in every later event of the same request.
+
+> `blocked_amount` is the requested `amount` when the request is `TOTALLY_APPROVED`, the blocked balance when it is `PARTIALLY_APPROVED`, and `0` when it is `REJECTED` with `NO_BALANCE`. It includes every block linked to the request, also those made since the infraction notification.<br />
+> `PIX_REFUND_WAITING`, `PIX_REFUND_CLOSED` and `PIX_REFUND_FAILED` carry the same value. `returned_amount` on `PIX_REFUND_CLOSED` is what was actually sent back; in rare cases a balance blocked after the analysis can make it higher than `blocked_amount`.<br />
+> `blocked_amount` is omitted when it does not apply: on `PIX_REFUND_OPEN` and on refund requests made by the client.
+
+<Tabs>
+  <TabItem value="Waiting (partially approved)">
+
+```json
+{
+  "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "status": "WAITING",
+  "previous_status": "OPEN",
+  "contested": true,
+  "reason": "FRAUD",
+  "amount": 50000,
+  "returned_amount": 0,
+  "description": "Transação contestada pelo usuário.",
+  "solicitation_psp_id": "RR26264220202404171333Hq7F9SWyvUE",
+  "analysis_result": "PARTIALLY_APPROVED",
+  "rejection_reason": null,
+  "transaction_end_to_end_id": "E26264220202404171333Hq7F9SWyvUE",
+  "wallet_id": "f08e96c8-b659-40bf-a1bd-5225ef4e5632",
+  "blocked_amount": 30000,
+  "event_timestamp": "2024-04-17T20:00:00.000Z",
+  "event_id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a_WAITING_1713384000000"
+}
+```
+
+  </TabItem>
+  <TabItem value="Closed (approved)">
+
+```json
+{
+  "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "status": "CLOSED",
+  "previous_status": "WAITING",
+  "contested": true,
+  "reason": "FRAUD",
+  "amount": 50000,
+  "returned_amount": 30000,
+  "description": "Transação contestada pelo usuário.",
+  "solicitation_psp_id": "RR26264220202404171333Hq7F9SWyvUE",
+  "analysis_result": "PARTIALLY_APPROVED",
+  "rejection_reason": null,
+  "transaction_end_to_end_id": "E26264220202404171333Hq7F9SWyvUE",
+  "wallet_id": "f08e96c8-b659-40bf-a1bd-5225ef4e5632",
+  "blocked_amount": 30000,
+  "event_timestamp": "2024-04-18T10:00:00.000Z",
+  "event_id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a_CLOSED_1713434400000"
+}
+```
+
+  </TabItem>
+  <TabItem value="Closed (no balance)">
+
+```json
+{
+  "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "status": "CLOSED",
+  "previous_status": "OPEN",
+  "contested": true,
+  "reason": "FRAUD",
+  "amount": 50000,
+  "returned_amount": 0,
+  "description": "Transação contestada pelo usuário.",
+  "solicitation_psp_id": "RR26264220202404171333Hq7F9SWyvUE",
+  "analysis_result": "REJECTED",
+  "rejection_reason": "NO_BALANCE",
+  "transaction_end_to_end_id": "E26264220202404171333Hq7F9SWyvUE",
+  "wallet_id": "f08e96c8-b659-40bf-a1bd-5225ef4e5632",
+  "blocked_amount": 0,
+  "event_timestamp": "2024-04-17T20:00:00.000Z",
+  "event_id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a_CLOSED_1713384000000"
+}
+```
+
+  </TabItem>
+</Tabs>
+
 ## Pix Infraction Refund Block Webhooks
 
 Triggered when balance is blocked or released because of a Pix infraction notification or a Pix MED (Special Return Mechanism) refund request. The same webhook types cover both cases: use `pix_infraction_id` and `pix_refund_id` to tell them apart. A block happens when an infraction notification or a refund request arrives and the user has available balance. When the balance does not cover the contested amount, a new block is created for each Pix received afterwards until the amount is covered, and each block sends its own webhook. A block with no balance (amount zero) sends no webhook.
