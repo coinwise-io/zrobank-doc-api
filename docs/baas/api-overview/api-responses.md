@@ -141,6 +141,16 @@ Below are listed the types of HTTP Status Codes, API Error Codes, and Data Valid
 | ONBOARDING_LIVENESS_ALREADY_COMPLETED                 | The liveness verification of this onboarding was already completed.                                |
 | ONBOARDING_LIVENESS_VIDEO_TOO_OLD                     | The liveness video is too old: it must have been captured within the last {} hours.                |
 | ONBOARDING_LIVENESS_VIDEO_CAPTURED_IN_FUTURE          | The informed capture date of the liveness video is in the future.                                  |
+| ONBOARDING_TERMS_NOT_ACCEPTED                         | Terms of service must be accepted to create an onboarding.                                         |
+| ONBOARDING_DOCUMENTS_MISSING                          | Required onboarding documents are missing: {}.                                                     |
+| SHAREHOLDERS_REQUIRED                                 | At least one shareholder must be informed before finalizing onboarding.                            |
+| SHAREHOLDER_INVALID_PARTICIPATION                     | Total shareholder participation cannot exceed 100%. Please check the values and try again.         |
+| SHAREHOLDER_MISSING_LEGAL_REPRESENTATIVES             | Shareholder must have at least one associated legal representative. Please create a legal representative and try again. |
+| USER_LEGAL_REPRESENTATIVE_NOT_FOUND                   | Legal representative not found. Please check the information provided and try again.               |
+| LEGAL_REPRESENTATIVE_INVALID_PERSON_TYPE              | Legal representative must be a natural person. Please check the information provided and try again. |
+| LEGAL_REPRESENTATIVE_SHAREHOLDER_REQUIRED             | Legal representative must be linked to a shareholder. Please link the representative and try again. |
+| LEGAL_REPRESENTATIVE_INVALID_SHAREHOLDER              | Legal representative must be linked to a shareholder from the same onboarding. Please review the relationship and try again. |
+| LEGAL_REPRESENTATIVE_DOCUMENTS_MISSING                | Required documents are missing for legal representative {}: {}.                                    |
 | FILE_IS_REQUIRED                                      | File is required. {}. Check your data and try again.                                               |
 | FILE_FORMAT                                           | File format is not allowed.                                                                        |
 | FILE_SIZE                                             | File size exceeds the allowed limit.                                                               |

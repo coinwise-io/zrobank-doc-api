@@ -21,7 +21,7 @@ All of the parameters listed above are optional. If not defined, their DEFAULT v
 <Tabs>
   <TabItem value="200" label="200">
 
-```json title="/v4/pix/payments?page=1&size=20&order=asc&states=SCHEDULED&states=CONFIRMED"
+```json title="/v1/pix/payments?page=1&size=20&order=asc&states=SCHEDULED&states=CONFIRMED"
 {
   "success": true,
   "data": {
@@ -200,7 +200,7 @@ All of the parameters listed above are optional. If not defined, their DEFAULT v
   </TabItem>
   <TabItem value="422" label="422">
 
-```json title="/v4/pix/payments?page=1&size=20&order=asc&states=CONFIRMED&payment_date_period_end=2022-01-02"
+```json title="/v1/pix/payments?page=1&size=20&order=asc&states=CONFIRMED&payment_date_period_end=2022-01-02"
 {
   "success": false,
   "data": null,

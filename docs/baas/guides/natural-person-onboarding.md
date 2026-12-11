@@ -24,9 +24,24 @@ Execute steps 1-3 in order. Step 4 happens while the onboarding is `IN_PROCESS`:
 
 ## Step 1: Create User Account
 
-`POST /users/accounts`
+`POST /v3/users/accounts`
 
 Create user account as Natural Person with CPF.
+
+**Body (required):**
+- `person_type` — `NATURAL_PERSON`
+- `document` — CPF
+- `name`, `full_name` (string, max 200)
+- `birth_date` (date, format: `YYYY-MM-DD`, in the past)
+- `email` (string, max 200)
+- `active` (boolean)
+
+**Body (optional):**
+- `phone_number` (mobile phone)
+- `mother_name` (string, max 200)
+- `genre`
+
+Do not send `issue_date` for a Natural Person.
 
 **Returns:** `id`
 
@@ -36,7 +51,7 @@ Create user account as Natural Person with CPF.
 
 ## Step 2: Create Onboarding
 
-`POST /users/onboardings`
+`POST /v4/users/onboardings`
 
 Create onboarding record with user address and personal data.
 
@@ -46,12 +61,13 @@ Create onboarding record with user address and personal data.
 - `address` (object): `zip_code`, `street`, `number`, `city`, `federative_unit`, `country` (required); `neighborhood`, `complement` (optional)
 - `nationality` (string)
 - `pep` (boolean)
+- `occupation_cbo_code` (integer) — Brazilian Classification of Occupations (CBO) code
+- `occupation_income` (integer, R$ cents)
+- `accepted_terms` (boolean) — must be `true`, registering that the account holder accepted the terms of service
 
 **Body (optional):**
 - `pep_since` (date, format: `YYYY-MM-DD`)
-- `occupation_cbo_code` (number)
-- `occupation_income` (number, R$ cents)
-- `patrimony` (number, R$ cents)
+- `patrimony` (integer, R$ cents)
 
 **Note:** Cannot create if user already has an onboarding in any status other than REJECTED, FAILED or EXPIRED. Can create new if previous was REJECTED, FAILED or EXPIRED.
 
@@ -59,7 +75,7 @@ Create onboarding record with user address and personal data.
 
 ## Step 3: Upload Documents
 
-`POST /users/onboardings/{id}/documents`
+`POST /v1/users/onboardings/{id}/documents`
 
 Upload documents (multipart/form-data). Two methods available:
 
@@ -72,7 +88,7 @@ Upload documents (multipart/form-data). Two methods available:
 **Method B — Digital identity:**
 - `selfie` (file, required)
 - `document_id` (string, required)
-- `document_front` (file, required when using liveness video upload) — JPEG or PNG up to 5 MB; `document_back` and `document_file_type` are not required for this method
+- `document_front` (file, required when using liveness video upload) — JPEG or PNG up to 5 MiB; `document_back` and `document_file_type` are not required for this method
 
 **Optional:**
 - `address_proof` (file)
@@ -80,7 +96,7 @@ Upload documents (multipart/form-data). Two methods available:
 **Requirements:**
 - Max 25 MB per file
 - Choose one method (A or B), not both — sending `document_id` and `document_file_type` together is rejected
-- If a liveness video was uploaded (see [Step 4](#step-4-liveness)), send `document_front` with **either method** as a **JPEG or PNG image up to 5 MB**. Otherwise the request that completes the documents is rejected with `422` (`INVALID_FORMAT`)
+- If a liveness video was uploaded (see [Step 4](#step-4-liveness)), send `document_front` with **either method** as a **JPEG or PNG image up to 5 MiB**. Otherwise the request that completes the documents is rejected with `422` (`INVALID_FORMAT`)
 
 Once all required documents are received, the onboarding enters `IN_PROCESS`.
 
@@ -97,7 +113,7 @@ While the onboarding is `IN_PROCESS`, the account holder's liveness (facial capt
 
 You never declare the method: uploading a video selects `VIDEO_UPLOAD`; otherwise the onboarding uses `LINK`. The choice is locked once the documents are complete — a first video is refused after that point (`422`, `ONBOARDING_LIVENESS_METHOD_LOCKED`). The `method` field of the [progress endpoint](#checking-liveness-progress) tells which one is in effect.
 
-**Note:** This step applies only when liveness is enabled for your product. If it is not enabled, the onboarding proceeds without this step, the liveness endpoints return `422` and a video upload is refused (`ONBOARDING_LIVENESS_NOT_REQUIRED`).
+**Note:** This step applies only when liveness is enabled for your product. If it is not enabled, the onboarding proceeds without this step and the liveness endpoints return `422`.
 
 ### Method A — Capture link
 
@@ -119,7 +135,7 @@ You never declare the method: uploading a video selects `VIDEO_UPLOAD`; otherwis
 
 `POST /v2/users/onboardings/{id}/liveness/video`
 
-Upload a liveness video recorded by your own capture flow (multipart/form-data). Paths shown without a version prefix elsewhere in this guide are version 1 (`/v1/...`); this endpoint exists only in version 2.
+Upload a liveness video recorded by your own capture flow (multipart/form-data).
 
 **Availability:** video upload must be enabled for your integration. When it is not, the upload returns `422` (`ONBOARDING_LIVENESS_VIDEO_DISABLED`).
 
@@ -143,7 +159,7 @@ Upload a liveness video recorded by your own capture flow (multipart/form-data).
 **How it works:**
 
 1. Upload the video while the onboarding is `PENDING` — the `ONBOARDING_NATURAL_PERSON_LIVENESS_UPDATED` webhook announces status `PENDING`
-2. Upload the documents (Step 3, either method, including `document_front` as JPEG or PNG up to 5 MB) — the onboarding enters `IN_PROCESS` and the video analysis starts. **No link is issued and no `RELEASED` webhook is sent**
+2. Upload the documents (Step 3, either method, including `document_front` as JPEG or PNG up to 5 MiB) — the onboarding enters `IN_PROCESS` and the video analysis starts. **No link is issued and no `RELEASED` webhook is sent**
 3. The result arrives through `ONBOARDING_NATURAL_PERSON_LIVENESS_UPDATED`:
    - `APPROVED` — the onboarding proceeds toward `FINISHED`
    - `REJECTED` — the onboarding becomes `REJECTED` (`ONBOARDING_REJECTED` webhook); create a new onboarding
@@ -170,7 +186,6 @@ Upload a liveness video recorded by your own capture flow (multipart/form-data).
 | `ONBOARDING_LIVENESS_ALREADY_COMPLETED` | The liveness of this onboarding was already concluded |
 | `ONBOARDING_LIVENESS_VIDEO_TOO_OLD` | `captured_at` is outside the accepted capture window (24 hours by default) |
 | `ONBOARDING_LIVENESS_VIDEO_CAPTURED_IN_FUTURE` | `captured_at` is in the future |
-| `ONBOARDING_LIVENESS_NOT_REQUIRED` | Liveness is not enabled for this onboarding |
 | `ONBOARDING_INVALID_STATUS` | This onboarding is not eligible for uploads. Check its current status before proceeding; a liveness status of `WAITING_SUBMISSION` alone does not authorize another upload |
 | `FILE_IS_REQUIRED`, `FILE_FORMAT`, `FILE_SIZE` | Missing video, unsupported format or file over the upload limit (50 MB by default) |
 
@@ -207,7 +222,7 @@ Returns the account holder's liveness progress and, for the link method, the lin
 
 ## Checking Status
 
-`GET /users/onboardings/{id}`
+`GET /v1/users/onboardings/{id}`
 
 Use this endpoint to check the current onboarding status.
 
