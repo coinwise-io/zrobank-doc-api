@@ -3390,6 +3390,108 @@ Triggered when a court order releases a previously blocked balance amount.
   </TabItem>
 </Tabs>
 
+### Payloads (Version 2)
+
+Version 2 keeps every version 1 field and adds:
+
+- `type` on all four judicial webhooks, with the webhook type (`JUDICIAL_BLOCK_ACCOUNT`, `JUDICIAL_UNBLOCK_ACCOUNT`, `JUDICIAL_BLOCK_ACCOUNT_BALANCE` or `JUDICIAL_UNBLOCK_ACCOUNT_BALANCE`). It tells the events apart when the same URL is registered for more than one of them.
+- The amounts actually applied to the balance on `JUDICIAL_BLOCK_ACCOUNT_BALANCE` and `JUDICIAL_UNBLOCK_ACCOUNT_BALANCE`.
+
+All amounts are in cents.
+
+**Block and unblock of balance**
+
+- A block order is either for a specific amount (`is_total_value` is `false` and `requested_amount` is the ordered amount) or for the whole available balance (`is_total_value` is `true` and `requested_amount` is `0`).
+- When the available balance is lower than the ordered amount, only the available balance is blocked. `executed_amount` is the amount actually blocked and `execution_code` is `FULLY_EXECUTED` or `PARTIALLY_EXECUTED`. A total value block is always `FULLY_EXECUTED`.
+- No block webhook is sent when the account has no available balance.
+- One block can be released by several unblocks. Each `JUDICIAL_UNBLOCK_ACCOUNT_BALANCE` refers to its block through `block_account_balance_id`, which is the `id_judicial_block_account` of the `JUDICIAL_BLOCK_ACCOUNT_BALANCE` event.
+- On an unblock, `requested_amount` is the amount released by this event. `blocked_amount` is the `executed_amount` of the original block, `total_unblocked_amount` is the sum of every unblock of that block up to and including this one, and `remaining_blocked_amount` is what is still blocked (`blocked_amount - total_unblocked_amount`).
+- An unblock above the amount still blocked is rejected and sends no webhook.
+
+<Tabs>
+  <TabItem value="Judicial Block Account">
+
+```json
+{
+  "type": "JUDICIAL_BLOCK_ACCOUNT",
+  "id_judicial_block_account": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "user_id": "9d77c248-c5b5-4f6d-9d12-d1463dc49bd9",
+  "account_number": "000001",
+  "branch_number": "0001",
+  "process_number": "0001234-56.2026.8.26.0100",
+  "court_name": "1ª Vara Cível de São Paulo",
+  "created_at": "2024-04-17T17:30:00.020Z"
+}
+```
+
+  </TabItem>
+  <TabItem value="Judicial Block Account Balance">
+
+Order to block R$ 1.000,00 on an account with R$ 300,00 available:
+
+```json
+{
+  "type": "JUDICIAL_BLOCK_ACCOUNT_BALANCE",
+  "id_judicial_block_account": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "user_id": "9d77c248-c5b5-4f6d-9d12-d1463dc49bd9",
+  "account_number": "000001",
+  "branch_number": "0001",
+  "is_total_value": false,
+  "requested_amount": 100000,
+  "executed_amount": 30000,
+  "execution_code": "PARTIALLY_EXECUTED",
+  "process_number": "0001234-56.2026.8.26.0100",
+  "court_name": "1ª Vara Cível de São Paulo",
+  "created_at": "2024-04-17T17:30:00.020Z"
+}
+```
+
+  </TabItem>
+  <TabItem value="Judicial Unblock Account">
+
+```json
+{
+  "type": "JUDICIAL_UNBLOCK_ACCOUNT",
+  "id_judicial_unblock_account": "c3e9b7f1-12ab-4d88-9e4f-1a2b3c4d5e6f",
+  "user_id": "9d77c248-c5b5-4f6d-9d12-d1463dc49bd9",
+  "account_number": "000001",
+  "branch_number": "0001",
+  "process_number": "0001234-56.2026.8.26.0100",
+  "court_name": "1ª Vara Cível de São Paulo",
+  "created_at": "2024-04-17T17:35:00.020Z"
+}
+```
+
+  </TabItem>
+  <TabItem value="Judicial Unblock Account Balance">
+
+First unblock of R$ 300,00 from a block of R$ 1.000,00:
+
+```json
+{
+  "type": "JUDICIAL_UNBLOCK_ACCOUNT_BALANCE",
+  "id_judicial_unblock_account": "c3e9b7f1-12ab-4d88-9e4f-1a2b3c4d5e6f",
+  "user_id": "9d77c248-c5b5-4f6d-9d12-d1463dc49bd9",
+  "block_account_balance_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "account_number": "000001",
+  "branch_number": "0001",
+  "requested_amount": 30000,
+  "blocked_amount": 100000,
+  "total_unblocked_amount": 30000,
+  "remaining_blocked_amount": 70000,
+  "process_number": "0001234-56.2026.8.26.0100",
+  "court_name": "1ª Vara Cível de São Paulo",
+  "created_at": "2024-04-17T17:35:00.020Z"
+}
+```
+
+A second unblock of R$ 700,00 from the same block sends `requested_amount` `70000`, `blocked_amount` `100000`, `total_unblocked_amount` `100000` and `remaining_blocked_amount` `0`.
+
+  </TabItem>
+</Tabs>
+
+> `process_number` and `court_name` are optional, as in version 1. The amount fields added in version 2 are omitted on the rare events where they are not available.
+
 ## User Limit Request Webhooks
 
 Triggered when compliance decides a limit increase request created with `POST /v1/compliance/user-limit-requests`. The webhook is sent at the moment of the decision. An approved value starts to apply at `estimated_release_at`, which is at least 24 hours after the request was created.
