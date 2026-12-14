@@ -1410,6 +1410,7 @@ Triggered when a refund request is opened by the receiving PSP.
 ```json
 {
   "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "type": "PIX_REFUND_OPEN",
   "status": "OPEN",
   "previous_status": null,
   "contested": false,
@@ -1437,6 +1438,7 @@ Triggered when a refund request is pending processing after being opened.
 ```json
 {
   "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "type": "PIX_REFUND_PENDING",
   "status": "PENDING",
   "previous_status": "OPEN",
   "contested": false,
@@ -1464,6 +1466,7 @@ Triggered when a refund request is waiting for the PSP's response.
 ```json
 {
   "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "type": "PIX_REFUND_WAITING",
   "status": "WAITING",
   "previous_status": "PENDING",
   "contested": false,
@@ -1491,6 +1494,7 @@ Triggered when a refund request is closed and the funds are returned.
 ```json
 {
   "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "type": "PIX_REFUND_CLOSED",
   "status": "CLOSED",
   "previous_status": "WAITING",
   "contested": false,
@@ -1518,6 +1522,7 @@ Triggered when a refund request is canceled.
 ```json
 {
   "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "type": "PIX_REFUND_CANCELED",
   "status": "CANCELED",
   "previous_status": "PENDING",
   "contested": false,
@@ -1545,6 +1550,7 @@ Triggered when a refund request fails due to a processing error.
 ```json
 {
   "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "type": "PIX_REFUND_FAILED",
   "status": "FAILED",
   "previous_status": "WAITING",
   "contested": false,
@@ -1581,6 +1587,7 @@ Same payload as version 1, plus `blocked_amount`: the amount effectively blocked
 ```json
 {
   "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "type": "PIX_REFUND_WAITING",
   "status": "WAITING",
   "previous_status": "OPEN",
   "contested": true,
@@ -1605,6 +1612,7 @@ Same payload as version 1, plus `blocked_amount`: the amount effectively blocked
 ```json
 {
   "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "type": "PIX_REFUND_CLOSED",
   "status": "CLOSED",
   "previous_status": "WAITING",
   "contested": true,
@@ -1629,6 +1637,7 @@ Same payload as version 1, plus `blocked_amount`: the amount effectively blocked
 ```json
 {
   "id": "3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f8a",
+  "type": "PIX_REFUND_CLOSED",
   "status": "CLOSED",
   "previous_status": "OPEN",
   "contested": true,
