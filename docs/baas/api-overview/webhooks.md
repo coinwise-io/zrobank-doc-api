@@ -3406,6 +3406,7 @@ All amounts are in cents.
 - No block webhook is sent when the account has no available balance.
 - One block can be released by several unblocks. Each `JUDICIAL_UNBLOCK_ACCOUNT_BALANCE` refers to its block through `block_account_balance_id`, which is the `id_judicial_block_account` of the `JUDICIAL_BLOCK_ACCOUNT_BALANCE` event.
 - On an unblock, `requested_amount` is the amount released by this event. `blocked_amount` is the `executed_amount` of the original block, `total_unblocked_amount` is the sum of every unblock of that block up to and including this one, and `remaining_blocked_amount` is what is still blocked (`blocked_amount - total_unblocked_amount`).
+- Unblock totals reflect the block at the moment of that unblock. Webhooks can arrive out of order, for example after a retry, so for each `block_account_balance_id` keep the event with the highest `total_unblocked_amount`.
 - An unblock above the amount still blocked is rejected and sends no webhook.
 
 <Tabs>
