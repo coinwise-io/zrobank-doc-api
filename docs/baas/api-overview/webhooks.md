@@ -3401,7 +3401,7 @@ If your endpoint missed a judicial webhook, query the court orders of the users 
 | `JUDICIAL_BLOCK_ACCOUNT`           | `GET /v1/banking/judicial-account-blocks`      | `GET /v1/banking/judicial-account-blocks/{id_judicial_block_account}`        |
 | `JUDICIAL_UNBLOCK_ACCOUNT`         | `GET /v1/banking/judicial-account-unblocks`    | `GET /v1/banking/judicial-account-unblocks/{id_judicial_unblock_account}`    |
 
-- Send the `x-product-uuid` header. The queries return the records of every user of the product; a record of a user outside the product answers `404` on get by id.
+- Send the `x-product-uuid` header. The queries return the records of every user of the product; get by id answers `422` with a `*_NOT_FOUND` code (`BLOCK_ACCOUNT_BALANCE_NOT_FOUND`, `UNBLOCK_ACCOUNT_BALANCE_NOT_FOUND`, `BLOCK_WALLET_NOT_FOUND`, `UNBLOCK_WALLET_NOT_FOUND`) when the id does not exist or belongs to a user outside the product.
 - Lists are paginated, newest first, and accept `user_id`, `document` (CPF or CNPJ), `created_at_start` and `created_at_end` (`YYYY-MM-DD`, sent together). Block lists also accept `state` (`ACTIVE` or `UNBLOCKED`). To return every unblock of a block, use `block_account_balance_id` on the balance unblock list and `block_id` on the account unblock list.
 - Balance blocks and unblocks show the block **now**: `executed_amount`, `total_unblocked_amount` and `remaining_blocked_amount` (in cents) already count every unblock made after the event.
 - Account blocks and unblocks created before December 2026 have a different id from the webhook and no `document`, `process_number` or `court_name`. Find them by `user_id` and date.
