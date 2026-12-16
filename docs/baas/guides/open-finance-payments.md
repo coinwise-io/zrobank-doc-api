@@ -35,7 +35,7 @@ Step 1 is a one-time setup per wallet. Steps 2 to 5 happen on every payment.
 
 ## Step 1: Create the Layout Config
 
-`POST /open-finance/layout-configs`
+`POST /v1/open-finance/layout-configs`
 
 Configure how the hosted Open Finance payment page looks, and where the user is sent back to once the flow ends.
 
@@ -64,9 +64,9 @@ This is a one-time integration step — do it once, then reuse it for every paym
 
 ### Managing the Layout Config
 
-- `GET /open-finance/layout-configs/{id}` → read the current config: `logo_url`, `background_color`, `button_color`, `redirect_url`, `status`
-- `PATCH /open-finance/layout-configs/{id}` → update any visual field, or toggle `enabled` to activate/deactivate it without deleting it
-- `DELETE /open-finance/layout-configs/{id}` → remove it; a new one can be created afterward
+- `GET /v1/open-finance/layout-configs/{id}` → read the current config: `logo_url`, `background_color`, `button_color`, `redirect_url`, `status`
+- `PATCH /v1/open-finance/layout-configs/{id}` → update any visual field, or toggle `enabled` to activate/deactivate it without deleting it
+- `DELETE /v1/open-finance/layout-configs/{id}` → remove it; a new one can be created afterward
 
 ```json
 {
@@ -110,7 +110,7 @@ Every session requires a `device_risk_signal` object describing the device the e
 
 ## Step 3: Create the Session
 
-`POST /open-finance/sessions`
+`POST /v1/open-finance/sessions`
 
 **Required body:**
 - `logged_user_document` (string, CPF) — document of the end user making the payment
@@ -193,9 +193,9 @@ See [Webhooks](/baas/api-overview/webhooks) for the full payload reference and d
 
 ## Minimal Integration Sequence
 
-1. `POST /open-finance/layout-configs` once, when enabling Open Finance for your wallet.
+1. `POST /v1/open-finance/layout-configs` once, when enabling Open Finance for your wallet.
 2. On each payment: collect `device_risk_signal` on the user's device (Step 2).
-3. `POST /open-finance/sessions` with the user's document, the amount, and the device data.
+3. `POST /v1/open-finance/sessions` with the user's document, the amount, and the device data.
 4. Redirect the user to the returned `url`.
 5. Wait for the `DEPOSIT` webhook to confirm the payment.
 

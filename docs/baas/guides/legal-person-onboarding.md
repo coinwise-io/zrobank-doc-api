@@ -28,9 +28,23 @@ Execute steps 1-7 in order. Step 8 happens while the onboarding is `IN_PROCESS`:
 
 ## Step 1: Create User Account
 
-`POST /users/accounts`
+`POST /v3/users/accounts`
 
 Create user account as Legal Person with CNPJ.
+
+**Body (required):**
+- `person_type` — `LEGAL_PERSON`
+- `document` — CNPJ
+- `name` (trade name) and `full_name` (company name) (string, max 200)
+- `issue_date` (date, format: `YYYY-MM-DD`, in the past) — company document issue date
+- `email` (string, max 200)
+- `active` (boolean)
+
+**Body (optional):**
+- `phone_number` (mobile phone)
+- `legal_person_type`
+
+Do not send `birth_date` for a Legal Person.
 
 **Returns:** `id`
 
@@ -40,9 +54,14 @@ Create user account as Legal Person with CNPJ.
 
 ## Step 2: Create Onboarding
 
-`POST /users/onboardings/legal-person`
+`POST /v3/users/onboardings/legal-person`
 
 Create onboarding record with legal person address and revenue.
+
+**Body (required):**
+- `address` (object): `zip_code`, `street`, `number`, `city`, `federative_unit`, `country` (required); `neighborhood`, `complement` (optional)
+- `company_revenue` (integer, R$ cents) — annual revenue
+- `accepted_terms` (boolean) — must be `true`, registering that the terms of service were accepted
 
 **Returns:** `id` → Save for Steps 6, 7 and 8
 
@@ -52,7 +71,7 @@ Create onboarding record with legal person address and revenue.
 
 ## Step 3: Create Shareholders
 
-`POST /users/shareholders`
+`POST /v1/users/shareholders`
 
 Register shareholders. Can be Natural Person (CPF) or Legal Person (CNPJ).
 
@@ -68,13 +87,30 @@ Register shareholders. Can be Natural Person (CPF) or Legal Person (CNPJ).
 
 ## Step 4: Create Legal Representatives
 
-`POST /users/legal-representatives`
+`POST /v4/users/legal-representatives`
 
 Register legal representatives. Must be Natural Person with CPF.
 
 **Requires:** `shareholder_id` from Step 3
 
 **Returns:** `id` → Save for Steps 5 and 8
+
+**Body (required):**
+- `name`, `mother_name` (string, max 255)
+- `document` (CPF) and `document_country` (string, max 3)
+- `birth_date` (date, format: `YYYY-MM-DD`, in the past)
+- `income` (integer, R$ cents)
+- `participation_percentage` (number, 0–100, up to 2 decimal places)
+- `pep`, `is_public_server` (boolean)
+- `representor_type` (enum: `PARTNER`, `ATTORNEY`, `ADMINISTRATOR`, `OTHER`)
+- `phone_number` (mobile phone), `email`
+- `relationship_start_date` (date, format: `YYYY-MM-DD`)
+- `shareholder_id` (UUID, from Step 3)
+- `address` (object): `zip_code`, `street`, `number`, `neighborhood`, `city`, `federative_unit`, `country` (required); `complement` (optional)
+
+**Body (optional):**
+- `patrimony` (integer, R$ cents)
+- `relationship_end_date`, `registration_update_date` (date, format: `YYYY-MM-DD`)
 
 **Requirements:**
 - Must be Natural Person (CPF)
@@ -86,31 +122,36 @@ Register legal representatives. Must be Natural Person with CPF.
 
 ## Step 5: Upload Representative Documents
 
-`POST /users/legal-representatives/{id}/documents`
+`POST /v2/users/legal-representatives/{id}/documents`
 
-Upload documents for each legal representative (multipart/form-data).
+Upload the documents of each legal representative (multipart/form-data), **one document per request**.
 
-**Required:**
-- `selfie` (file)
-- `identity_document` (file)
-- `identity_document_type` (enum: `id`, `cnh`, `passport`)
-- `qualification_declaration` (file)
+**Body:**
+- `file` (binary, required)
+- `document_type` (required, enum): `selfie`, `identity_document`, `qualification_declaration`, `income_declaration`, `address_proof`
+- `identity_document_type` (enum: `national_id`, `driver_license`, `passport`) — required when `document_type` is `identity_document`; do not send it for other types
+- `document_side` (enum: `front`, `back`) — required when `identity_document_type` is `national_id` or `driver_license`; do not send it for `passport` or for other document types
 
-**Optional:**
-- `income_declaration` (file)
-- `address_proof` (file)
+**Required documents per representative:**
+- `selfie`
+- `qualification_declaration`
+- Identity document: for `national_id` or `driver_license`, upload both `front` and `back` (two requests); for `passport`, upload a single file without `document_side`
+
+**Optional:** `income_declaration`, `address_proof`
+
+**Returns (`201`):** `id`, `file_id`, `file_name`, `type`, `identity_document_type` (identity documents only), `created_at`
 
 **Requirements:**
 - Upload for ALL legal representatives
 - Max 25 MB per file
 - Formats: PDF, JPEG, JPG
-- If the representatives' liveness will be verified by video (see [Step 8](#step-8-legal-representative-liveness)), send `identity_document` as a **JPEG image up to 5 MB** for every representative. A PDF or a larger image makes the finalization fail with `422` (`INVALID_FORMAT`)
+- If the representatives' liveness will be verified by video (see [Step 8](#step-8-legal-representative-liveness)), send the identity document's `front` (or the `passport`) as a **JPEG image up to 5 MiB** for every representative. A PDF or a larger image makes the finalization fail with `422` (`INVALID_FORMAT`)
 
 ---
 
 ## Step 6: Upload Legal Person Documents
 
-`POST /users/onboardings/legal-person/{id}/documents`
+`POST /v1/users/onboardings/legal-person/{id}/documents`
 
 Upload legal person documents. Call once per document type.
 
@@ -133,24 +174,24 @@ Upload legal person documents. Call once per document type.
 
 ## Step 7: Finalize
 
-`POST /users/onboardings/legal-person/{id}/finalize`
+`POST /v2/users/onboardings/legal-person/{id}/finalize`
 
 Submit onboarding for processing.
 
 **Returns:** Status changes to `IN_PROCESS`
 
 **Validation:**
-- ✓ Onboarding exists and is in PENDING status
-- ✓ At least one shareholder created
-- ✓ At least one legal representative created
-- ✓ All legal representatives are Natural Person
-- ✓ All legal representatives linked to a shareholder of this onboarding
-- ✓ Every Legal Person (CNPJ) shareholder has at least one linked legal representative
-- ✓ All legal representatives have uploaded: selfie, identity_document, qualification_declaration
-- ✓ Legal person has uploaded: SOCIAL_CONTRACT
-- ✓ Legal person has uploaded: BALANCE_SHEET or REVENUE_STATEMENT
-- ✓ Total shareholder participation does not exceed 100%
-- ✓ If a liveness video was uploaded for any representative: every active representative has a video (`LEGAL_REPRESENTATIVE_LIVENESS_VIDEOS_INCOMPLETE`), every representative's `identity_document` is a JPEG image up to 5 MB (`INVALID_FORMAT`), and liveness is enabled for your product (`ONBOARDING_LIVENESS_NOT_REQUIRED`)
+- ✓ Onboarding exists and is in PENDING status (finalizing an onboarding that is already `IN_PROCESS` returns it unchanged)
+- ✓ Terms of service accepted (`ONBOARDING_TERMS_NOT_ACCEPTED`)
+- ✓ Legal person has uploaded: SOCIAL_CONTRACT and BALANCE_SHEET or REVENUE_STATEMENT (`ONBOARDING_DOCUMENTS_MISSING`)
+- ✓ At least one shareholder created (`SHAREHOLDERS_REQUIRED`)
+- ✓ Total shareholder participation does not exceed 100% (`SHAREHOLDER_INVALID_PARTICIPATION`)
+- ✓ Every Legal Person (CNPJ) shareholder has at least one linked legal representative (`SHAREHOLDER_MISSING_LEGAL_REPRESENTATIVES`)
+- ✓ At least one legal representative created (`USER_LEGAL_REPRESENTATIVE_NOT_FOUND`)
+- ✓ All legal representatives are Natural Person (`LEGAL_REPRESENTATIVE_INVALID_PERSON_TYPE`)
+- ✓ All legal representatives linked to a shareholder of this onboarding (`LEGAL_REPRESENTATIVE_SHAREHOLDER_REQUIRED`, `LEGAL_REPRESENTATIVE_INVALID_SHAREHOLDER`)
+- ✓ All legal representatives have uploaded: `selfie`, `qualification_declaration` and the complete identity document (`LEGAL_REPRESENTATIVE_DOCUMENTS_MISSING`)
+- ✓ If a liveness video was uploaded for any representative: every active representative has a video (`LEGAL_REPRESENTATIVE_LIVENESS_VIDEOS_INCOMPLETE`), every representative's identity document front (or passport) is a JPEG image up to 5 MiB (`INVALID_FORMAT`)
 
 **If validation fails:** Returns `422` with error details. Fix and retry.
 
@@ -169,7 +210,7 @@ While the onboarding is `IN_PROCESS`, every legal representative's liveness (fac
 
 **The method is one or the other for the whole onboarding.** You never declare it: uploading a video for any representative selects `VIDEO_UPLOAD` for **all** of them, and finalization then requires one video per active representative. Without any video, every representative receives a link. The choice is locked at finalization — a first video is refused after that point (`422`, `LEGAL_REPRESENTATIVE_LIVENESS_METHOD_LOCKED`). The `method` field of the [progress endpoint](#checking-liveness-progress) tells which one is in effect.
 
-**Note:** This step applies only when liveness is enabled for your product. If it is not enabled, the onboarding proceeds without this step, the liveness endpoints return `422`, and a finalization with uploaded videos is refused (`ONBOARDING_LIVENESS_NOT_REQUIRED`).
+**Note:** This step applies only when liveness is enabled for your product. If it is not enabled, the onboarding proceeds without this step and the liveness endpoints return `422`.
 
 ### Method A — Capture links
 
@@ -192,7 +233,7 @@ While the onboarding is `IN_PROCESS`, every legal representative's liveness (fac
 
 `POST /v2/users/onboardings/{id}/legal-representatives/{legal_representative_id}/liveness/video`
 
-Upload the liveness video of one legal representative, recorded by your own capture flow (multipart/form-data). Call it once per representative. Paths shown without a version prefix elsewhere in this guide are version 1 (`/v1/...`); this endpoint exists only in version 2.
+Upload the liveness video of one legal representative, recorded by your own capture flow (multipart/form-data). Call it once per representative.
 
 **Availability:** video upload must be enabled for your integration. When it is not, the upload returns `422` (`ONBOARDING_LIVENESS_VIDEO_DISABLED`).
 
@@ -217,7 +258,7 @@ Upload the liveness video of one legal representative, recorded by your own capt
 **How it works:**
 
 1. Upload one video per active representative while the onboarding is `PENDING` — each upload fires `ONBOARDING_LEGAL_REPRESENTATIVE_LIVENESS_UPDATED` with status `PENDING` for that representative
-2. Make sure every representative's `identity_document` (Step 5) is a JPEG image up to 5 MB
+2. Make sure every representative's identity document `front` (or `passport`) from Step 5 is a JPEG image up to 5 MiB
 3. Finalize (Step 7) — the onboarding enters `IN_PROCESS`
 4. Once the legal person analysis is approved, the videos are analysed. **No links are issued and no `RELEASED` webhook is sent**
 5. Each representative's result arrives through `ONBOARDING_LEGAL_REPRESENTATIVE_LIVENESS_UPDATED`:
@@ -247,7 +288,6 @@ Upload the liveness video of one legal representative, recorded by your own capt
 | `ONBOARDING_LIVENESS_ALREADY_COMPLETED` | This representative's liveness was already concluded |
 | `ONBOARDING_LIVENESS_VIDEO_TOO_OLD` | `captured_at` is outside the accepted capture window (24 hours by default) |
 | `ONBOARDING_LIVENESS_VIDEO_CAPTURED_IN_FUTURE` | `captured_at` is in the future |
-| `ONBOARDING_LIVENESS_NOT_REQUIRED` | Liveness is not enabled for this onboarding |
 | `ONBOARDING_INVALID_STATUS` | This onboarding is not eligible for uploads. Check its current status before proceeding; a liveness status of `WAITING_SUBMISSION` alone does not authorize another upload |
 | `USER_LEGAL_REPRESENTATIVE_NOT_FOUND` | The representative does not belong to this onboarding |
 | `FILE_IS_REQUIRED`, `FILE_FORMAT`, `FILE_SIZE` | Missing video, unsupported format or file over the upload limit (50 MB by default) |
@@ -292,7 +332,7 @@ With `VIDEO_UPLOAD`, the endpoint already answers before finalization once at le
 
 ## Checking Status
 
-`GET /users/onboardings/legal-person/{id}`
+`GET /v1/users/onboardings/legal-person/{id}`
 
 Use this endpoint to check the current onboarding status.
 
