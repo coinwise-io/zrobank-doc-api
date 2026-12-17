@@ -75,20 +75,18 @@ Create onboarding record with user address and personal data.
 
 ## Step 3: Upload Documents
 
-`POST /v1/users/onboardings/{id}/documents`
+`POST /v2/users/onboardings/{id}/documents`
 
-Upload documents (multipart/form-data). Two methods available:
+Upload documents (multipart/form-data). No selfie is sent: it is obtained automatically from the liveness verification ([Step 4](#step-4-liveness)). Two methods available:
 
 **Method A — Physical document:**
-- `selfie` (file, required)
 - `document_front` (file, required)
 - `document_back` (file, required)
 - `document_file_type` (enum: `rg`, `cnh`, required)
 
 **Method B — Digital identity:**
-- `selfie` (file, required)
 - `document_id` (string, required)
-- `document_front` (file, required when using liveness video upload) — JPEG or PNG up to 5 MiB; `document_back` and `document_file_type` are not required for this method
+- `document_front` (file, required) — JPEG or PNG up to 5 MiB, compared with the liveness capture; `document_back` and `document_file_type` are not required for this method
 
 **Optional:**
 - `address_proof` (file)
@@ -99,6 +97,8 @@ Upload documents (multipart/form-data). Two methods available:
 - If a liveness video was uploaded (see [Step 4](#step-4-liveness)), send `document_front` with **either method** as a **JPEG or PNG image up to 5 MiB**. Otherwise the request that completes the documents is rejected with `422` (`INVALID_FORMAT`)
 
 Once all required documents are received, the onboarding enters `IN_PROCESS`.
+
+**Note:** This version requires an onboarding with mandatory liveness. If the onboarding does not require liveness, it returns `422`; use `POST /v1/users/onboardings/{id}/documents` instead, which also requires `selfie` (file) in both methods.
 
 ---
 
@@ -168,7 +168,7 @@ Upload a liveness video recorded by your own capture flow (multipart/form-data).
 
 **Integration rules:**
 - One video per onboarding. An existing video can be replaced only if its processing failed and both the onboarding and liveness step still allow another submission. Use `WAITING_SUBMISSION` to identify when to send a new video, and confirm that the onboarding is still open. An ineligible replacement returns `422` (`ONBOARDING_LIVENESS_VIDEO_ALREADY_UPLOADED` or `ONBOARDING_LIVENESS_ALREADY_COMPLETED`)
-- Digital identity (Step 3, Method B) also supports video upload: send `selfie`, `document_id` and `document_front`. Do not send `document_file_type` together with `document_id`
+- Digital identity (Step 3, Method B) also supports video upload: send `document_id` and `document_front`. Do not send `document_file_type` together with `document_id`
 - The result is asynchronous — do not resend while the status is `PENDING` or `IN_ANALYSIS`
 - If the upload times out, check liveness progress before retrying: the video may already have been accepted
 - A closed (`FINISHED`, `REJECTED`, `FAILED`, `EXPIRED`) onboarding does not accept uploads, even if its last liveness status is `WAITING_SUBMISSION`
@@ -197,7 +197,7 @@ Returns the account holder's liveness progress and, for the link method, the lin
 
 **Response:**
 - `method` — `LINK` or `VIDEO_UPLOAD`
-- `url` — liveness link (`LINK` only; absent while the link has not been created yet)
+- `url` — liveness link (`LINK` only; absent while the link has not been created yet or when `status` is `REJECTED`). Use it only while `status` is `WAITING_SUBMISSION`
 - `status` — liveness progress (see table below)
 - `submitted_at` — submission timestamp, when available; its absence does not mean that no video was received
 
