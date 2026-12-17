@@ -133,7 +133,7 @@ Upload the documents of each legal representative (multipart/form-data), **one d
 - `document_side` (enum: `front`, `back`) — required when `identity_document_type` is `national_id` or `driver_license`; do not send it for `passport` or for other document types
 
 **Required documents per representative:**
-- `selfie`
+- `selfie` — optional when the onboarding requires liveness: it is obtained from the liveness video or capture link instead (see [Step 8](#step-8-legal-representative-liveness))
 - `qualification_declaration`
 - Identity document: for `national_id` or `driver_license`, upload both `front` and `back` (two requests); for `passport`, upload a single file without `document_side`
 
@@ -190,7 +190,7 @@ Submit onboarding for processing.
 - ✓ At least one legal representative created (`USER_LEGAL_REPRESENTATIVE_NOT_FOUND`)
 - ✓ All legal representatives are Natural Person (`LEGAL_REPRESENTATIVE_INVALID_PERSON_TYPE`)
 - ✓ All legal representatives linked to a shareholder of this onboarding (`LEGAL_REPRESENTATIVE_SHAREHOLDER_REQUIRED`, `LEGAL_REPRESENTATIVE_INVALID_SHAREHOLDER`)
-- ✓ All legal representatives have uploaded: `selfie`, `qualification_declaration` and the complete identity document (`LEGAL_REPRESENTATIVE_DOCUMENTS_MISSING`)
+- ✓ All legal representatives have uploaded: `selfie` (optional when the onboarding requires liveness), `qualification_declaration` and the complete identity document (`LEGAL_REPRESENTATIVE_DOCUMENTS_MISSING`)
 - ✓ If a liveness video was uploaded for any representative: every active representative has a video (`LEGAL_REPRESENTATIVE_LIVENESS_VIDEOS_INCOMPLETE`), every representative's identity document front (or passport) is a JPEG image up to 5 MiB (`INVALID_FORMAT`)
 
 **If validation fails:** Returns `422` with error details. Fix and retry.
@@ -302,7 +302,7 @@ Lists every legal representative of the onboarding with their individual livenes
 - `id` — legal representative ID
 - `name` — legal representative name
 - `method` — `LINK` or `VIDEO_UPLOAD`
-- `url` — individual liveness link (`LINK` only; absent while the link has not been created yet)
+- `url` — individual liveness link (`LINK` only; absent while the link has not been created yet or when `status` is `REJECTED`). Use it only while `status` is `WAITING_SUBMISSION`
 - `status` — liveness progress (see table below)
 - `submitted_at` — submission timestamp, when available; its absence does not mean that no video was received
 
