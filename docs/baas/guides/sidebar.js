@@ -5,4 +5,5 @@ module.exports = [
   'baas/guides/transaction-approval',
   'baas/guides/open-finance-payments',
   'baas/guides/automatic-pix',
+  'baas/guides/mcp-server',
 ];
